@@ -6,6 +6,7 @@ import {
     UserIcon,
 } from '@phosphor-icons/react';
 import { useState } from 'react';
+import ReportAccountDialog from '@/components/report-account-dialog';
 import { Panel, PanelKicker } from '@/components/sdpc/panel';
 import { Tag } from '@/components/sdpc/tag';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ type Props = {
     student: {
         id: number;
         name: string;
+        avatarUrl: string | null;
         headline: string | null;
         biography: string | null;
         school: string | null;
@@ -29,6 +31,22 @@ type Props = {
         rating: number;
         completedProjects: number;
         skills: { name: string; type: string }[];
+        location: string | null;
+        weeklyHours: number | null;
+        availabilityNote: string | null;
+        responseTimeHours: number | null;
+        hourlyRate: number | null;
+        educationNote: string | null;
+        portfolio: {
+            id: number;
+            title: string;
+            role: string | null;
+            description: string | null;
+            year: number | null;
+            url: string | null;
+            repositoryUrl: string | null;
+            skills: string[];
+        }[];
     };
     existingApplications: {
         projectId: number;
@@ -39,6 +57,7 @@ type Props = {
     }[];
     invitableProjects: { id: number; slug: string; title: string }[];
     canInvite: boolean;
+    reportCategories: { value: string; label: string }[];
 };
 
 export default function StudentProfile({
@@ -46,6 +65,7 @@ export default function StudentProfile({
     existingApplications,
     invitableProjects,
     canInvite,
+    reportCategories,
 }: Props) {
     const team = useCurrentTeam();
     const [projectId, setProjectId] = useState(
@@ -88,8 +108,16 @@ export default function StudentProfile({
                 <div className="flex min-w-0 flex-col gap-4">
                     <Panel padding="lg" gap="lg">
                         <div className="flex items-center gap-4">
-                            <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary/15 text-3xl text-primary">
-                                <UserIcon />
+                            <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 text-3xl text-primary">
+                                {student.avatarUrl ? (
+                                    <img
+                                        src={student.avatarUrl}
+                                        alt={student.name}
+                                        className="size-full object-cover"
+                                    />
+                                ) : (
+                                    <UserIcon />
+                                )}
                             </span>
                             <div className="mr-auto min-w-0">
                                 <h3 className="m-0">{student.name}</h3>
@@ -127,6 +155,14 @@ export default function StudentProfile({
                                 {student.school}
                             </div>
                         )}
+
+                        <div className="flex justify-end">
+                            <ReportAccountDialog
+                                userId={student.id}
+                                userName={student.name}
+                                categories={reportCategories}
+                            />
+                        </div>
                     </Panel>
 
                     {student.skills.length > 0 && (
@@ -137,6 +173,81 @@ export default function StudentProfile({
                                     <Tag key={skill.name} variant="accent">
                                         {skill.name}
                                     </Tag>
+                                ))}
+                            </div>
+                        </Panel>
+                    )}
+
+                    {student.portfolio.length > 0 && (
+                        <Panel padding="lg" gap="lg">
+                            <div>
+                                <h6 className="m-0">Featured portfolio</h6>
+                                <p className="m-0 text-[12.5px] text-muted-foreground">
+                                    Work {student.name} has already shipped.
+                                </p>
+                            </div>
+
+                            <div className="flex flex-col gap-4">
+                                {student.portfolio.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="flex flex-col gap-1.5 border-t border-[var(--color-divider)] pt-3 first:border-0 first:pt-0"
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-heading text-[16px]">
+                                                {item.title}
+                                            </span>
+                                            {item.role && (
+                                                <Tag variant="neutral">
+                                                    {item.role}
+                                                </Tag>
+                                            )}
+                                            {item.year && (
+                                                <span className="text-[11.5px] text-muted-foreground">
+                                                    {item.year}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {item.description && (
+                                            <p className="m-0 text-[12.5px] leading-relaxed text-muted-foreground">
+                                                {item.description}
+                                            </p>
+                                        )}
+
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {item.skills.map((skill) => (
+                                                <Tag
+                                                    key={skill}
+                                                    variant="outline"
+                                                >
+                                                    {skill}
+                                                </Tag>
+                                            ))}
+                                            {item.repositoryUrl && (
+                                                <a
+                                                    href={item.repositoryUrl}
+                                                    target="_blank"
+                                                    rel="noreferrer noopener"
+                                                    className="flex items-center gap-1 text-[12px] hover:underline"
+                                                >
+                                                    <GithubLogoIcon />
+                                                    Repository
+                                                </a>
+                                            )}
+                                            {item.url && (
+                                                <a
+                                                    href={item.url}
+                                                    target="_blank"
+                                                    rel="noreferrer noopener"
+                                                    className="flex items-center gap-1 text-[12px] hover:underline"
+                                                >
+                                                    <LinkSimpleIcon />
+                                                    Live
+                                                </a>
+                                            )}
+                                        </div>
+                                    </div>
                                 ))}
                             </div>
                         </Panel>
@@ -257,6 +368,35 @@ export default function StudentProfile({
                         <div className="text-[12px] text-muted-foreground">
                             {student.completedProjects} completed project
                             {student.completedProjects === 1 ? '' : 's'}
+                        </div>
+                    </Panel>
+
+                    <Panel padding="lg" gap="sm">
+                        <PanelKicker>Availability</PanelKicker>
+                        <div className="flex items-center gap-2 text-[12.5px]">
+                            <span
+                                className={`size-2 rounded-full ${student.isAvailable ? 'bg-primary' : 'bg-muted-foreground'}`}
+                            />
+                            {student.availabilityNote ??
+                                (student.isAvailable
+                                    ? 'Open to a project this term'
+                                    : 'Not taking new work')}
+                        </div>
+                        <div className="text-[11.5px] text-muted-foreground">
+                            {[
+                                student.weeklyHours
+                                    ? `≈ ${student.weeklyHours} hrs/week`
+                                    : null,
+                                student.hourlyRate
+                                    ? `₱ ${student.hourlyRate}/hr`
+                                    : null,
+                                student.responseTimeHours
+                                    ? `responds within ${student.responseTimeHours} hrs`
+                                    : null,
+                                student.location,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ') || 'Not stated yet'}
                         </div>
                     </Panel>
 
