@@ -89,9 +89,8 @@ function isEmojiOnly(message: { body: string | null; imageUrl: string | null }) 
  * Messaging, shared by both modules.
  *
  * A thread exists per posting and student, so the list is a list of working
- * relationships rather than an address book. New messages arrive by polling —
- * there is no websocket server in this stack, and a five second poll is
- * honest about that rather than pretending to be live.
+ * relationships rather than an address book. Messages arrive over a socket,
+ * with a slow poll behind them for when that socket is not there.
  */
 export default function Messages({ threads, active }: Props) {
     const team = useCurrentTeam();
