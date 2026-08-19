@@ -36,6 +36,7 @@ createInertiaApp({
             case name.startsWith('student/'):
             case name.startsWith('messaging/'):
             case name.startsWith('agreements/'):
+            case name.startsWith('notifications/'):
             case name.startsWith('billing/'):
                 return ClientLayout;
             // Settings is shared by both portals, so the chrome is picked from

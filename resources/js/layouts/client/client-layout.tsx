@@ -20,6 +20,7 @@ import { index as agreementsIndex } from '@/routes/agreements';
 import { dashboard as clientDashboard } from '@/routes/client';
 import { edit as clientProfileEdit } from '@/routes/client-profile';
 import { index as messagesIndex } from '@/routes/messages';
+import { index as notificationsIndex } from '@/routes/notifications';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as recruitIndex } from '@/routes/recruit';
@@ -31,6 +32,7 @@ import { index as transactionsIndex } from '@/routes/transactions';
 type SharedProps = {
     auth?: { user?: { name: string; role: string } | null; role?: string | null };
     unreadMessages?: number;
+    unreadNotifications?: number;
     /** False on a normal boot — the ledger is built but switched off. */
     billingEnabled?: boolean;
 };
@@ -195,7 +197,8 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                         </IconAction>
                         <IconAction
                             label="Notifications"
-                            pending="Arrives with the Notifications module"
+                            href={notificationsIndex.url(team.slug)}
+                            badge={page.props.unreadNotifications ?? 0}
                         >
                             <BellIcon />
                         </IconAction>
