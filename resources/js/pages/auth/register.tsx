@@ -34,6 +34,15 @@ type Props = {
 };
 
 const MUTED = 'color-mix(in srgb, var(--color-text) 55%, transparent)';
+
+/*
+ * The three documents named in the agreement line. Underlined so they read as
+ * the named things they are; not links, because no page exists to point at yet.
+ */
+const UNDERLINED: React.CSSProperties = {
+    textDecoration: 'underline',
+    textUnderlineOffset: 2,
+};
 const TWO_UP: React.CSSProperties = {
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
@@ -58,6 +67,13 @@ export default function Register({
     googleProfile,
 }: Props) {
     const [role, setRole] = useState<string>(roles[0]?.value ?? 'client');
+
+    /*
+     * Agreeing is a deliberate act, so the button stays shut until the box is
+     * ticked. The server validates `terms` regardless — this only saves
+     * somebody a round trip to be told what the form could have said.
+     */
+    const [termsAccepted, setTermsAccepted] = useState(false);
     const isStudent = role === 'student';
 
     return (
@@ -320,6 +336,10 @@ export default function Register({
                                     name="terms"
                                     value="1"
                                     tabIndex={8}
+                                    checked={termsAccepted}
+                                    onChange={(event) =>
+                                        setTermsAccepted(event.target.checked)
+                                    }
                                     style={{
                                         accentColor: 'var(--color-accent)',
                                         width: 15,
@@ -328,9 +348,21 @@ export default function Register({
                                         marginTop: 1,
                                     }}
                                 />
-                                Yes, I understand and agree to the SDPCC Terms
-                                of Service, including the User Agreement and
-                                Privacy Policy.
+                                <span>
+                                    Yes, I understand and agree to the{' '}
+                                    <span style={UNDERLINED}>
+                                        SDPCC Terms of Service
+                                    </span>
+                                    , including the{' '}
+                                    <span style={UNDERLINED}>
+                                        User Agreement
+                                    </span>{' '}
+                                    and{' '}
+                                    <span style={UNDERLINED}>
+                                        Privacy Policy
+                                    </span>
+                                    .
+                                </span>
                             </label>
                             <InputError
                                 message={errors.terms}
@@ -343,6 +375,12 @@ export default function Register({
                                 block
                                 tabIndex={9}
                                 data-test="register-user-button"
+                                disabled={!termsAccepted}
+                                title={
+                                    termsAccepted
+                                        ? undefined
+                                        : 'Agree to the terms to continue'
+                                }
                                 style={{ paddingBlock: 9 }}
                             >
                                 {processing && <Spinner />}
