@@ -71,6 +71,7 @@ Route::prefix('admin')->name('admin.')->group(function () use ($guard, $loginLim
 
         Route::get('content', [AdminContentController::class, 'index'])->name('content');
         Route::put('content', [AdminContentController::class, 'update'])->name('content.update');
-        Route::get('issues', AdminIssueController::class)->name('issues');
+        Route::get('issues', [AdminIssueController::class, 'index'])->name('issues');
+        Route::patch('issues/{issue}', [AdminIssueController::class, 'update'])->name('issues.update');
     });
 });

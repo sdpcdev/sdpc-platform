@@ -111,6 +111,36 @@ export default function AdminUsers({ users, statuses }: Props) {
                         {filtered.map((user) => (
                             <tr key={user.id}>
                                 <td style={{ paddingLeft: 16 }}>
+                                    <span
+                                        style={{
+                                            display: 'inline-grid',
+                                            placeItems: 'center',
+                                            width: 26,
+                                            height: 26,
+                                            borderRadius: '50%',
+                                            overflow: 'hidden',
+                                            marginRight: 8,
+                                            verticalAlign: 'middle',
+                                            background:
+                                                'var(--color-accent-800)',
+                                            color: 'var(--color-accent-200)',
+                                            fontSize: 11,
+                                        }}
+                                    >
+                                        {user.avatarUrl ? (
+                                            <img
+                                                src={user.avatarUrl}
+                                                alt=""
+                                                style={{
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    objectFit: 'cover',
+                                                }}
+                                            />
+                                        ) : (
+                                            user.name.charAt(0).toUpperCase()
+                                        )}
+                                    </span>
                                     {user.name}
                                     {user.credentialStatusLabel && (
                                         <span
