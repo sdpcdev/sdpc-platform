@@ -10,6 +10,7 @@ use App\Notifications\Client\ProjectStatusChanged;
 use App\Notifications\Client\StudentAccepted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 
 class RespondToApplication
 {
@@ -18,6 +19,18 @@ class RespondToApplication
      */
     public function handle(Application $application, ApplicationStatus $status, User $responder): Application
     {
+        /*
+         * A student holds one build at a time, and acceptance is the moment
+         * work starts — so the cap is enforced here rather than only where a
+         * student applies. A client can still invite and shortlist somebody
+         * who is busy; they just cannot put them on a second project.
+         */
+        if ($status === ApplicationStatus::Accepted && $application->student->holdsProjectInHand()) {
+            throw ValidationException::withMessages([
+                'status' => $application->student->name.' is already building another project and cannot take this one on yet.',
+            ]);
+        }
+
         return DB::transaction(function () use ($application, $status, $responder) {
             $application->update([
                 'status' => $status,
@@ -36,10 +49,12 @@ class RespondToApplication
     }
 
     /**
-     * Move the posting into progress once the requested team size is met.
+     * Move the posting into progress on the first acceptance.
      *
-     * Intake closes at the same time so late applicants are not left waiting
-     * on a decision that will never come.
+     * A posting no longer states how many students it wants, so there is no
+     * headcount to be "fully staffed" against. Accepting somebody is the
+     * moment the work starts, and intake stays open afterwards — the client
+     * may still want more people, and can pause applications themselves.
      */
     protected function startProjectIfFullyStaffed(Application $application): void
     {
@@ -49,16 +64,13 @@ class RespondToApplication
             ->where('status', ApplicationStatus::Accepted)
             ->count();
 
-        if ($acceptedCount < $project->team_size) {
+        if ($acceptedCount !== 1 || $project->status === ProjectStatus::InProgress) {
             return;
         }
 
         $previousStatus = $project->status;
 
-        $project->update([
-            'status' => ProjectStatus::InProgress,
-            'applications_open' => false,
-        ]);
+        $project->update(['status' => ProjectStatus::InProgress]);
 
         Notification::send(
             $project->team->members,
