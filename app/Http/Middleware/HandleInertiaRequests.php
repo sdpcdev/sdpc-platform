@@ -48,6 +48,9 @@ class HandleInertiaRequests extends Middleware
                 'role' => $user?->role,
                 'status' => $user?->status,
                 'isAdmin' => (bool) $user?->isAdmin(),
+                // Drawn by the header on every screen, and the column it comes
+                // from is not the one the model exposes.
+                'avatarUrl' => $user?->avatarUrl(),
             ],
             /*
              * The header's chat icon carries this on every screen, so it is
@@ -61,6 +64,12 @@ class HandleInertiaRequests extends Middleware
                     ->get()
                     ->filter(fn (Conversation $thread) => $thread->isUnreadFor($user))
                     ->count(),
+            /*
+             * The money side ships switched off, and the nav has to know:
+             * without this the Transaction link would point at routes that
+             * 404 by design. See config/billing.php.
+             */
+            'billingEnabled' => (bool) config('billing.enabled'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],

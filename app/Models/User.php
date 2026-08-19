@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -35,6 +36,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $password
  * @property string|null $google_id
  * @property string|null $avatar
+ * @property string|null $avatar_path
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -49,6 +51,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read StudentProfile|null $studentProfile
  * @property-read Collection<int, Application> $applications
  * @property-read Collection<int, StudentCredential> $studentCredentials
+ * @property-read Collection<int, Agreement> $agreements
+ * @property-read Collection<int, StudentVerification> $studentVerifications
  */
 #[Fillable(['name', 'first_name', 'last_name', 'email', 'password', 'google_id', 'avatar', 'current_team_id'])]
 #[Hidden(['password', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -175,6 +179,22 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * The picture to draw for this account, or null to fall back to initials.
+     *
+     * An uploaded picture wins over the one Google supplies, because the
+     * upload is a deliberate choice and the Google URL is simply whatever the
+     * provider last handed over.
+     */
+    public function avatarUrl(): ?string
+    {
+        if ($this->avatar_path !== null) {
+            return Storage::disk('public')->url($this->avatar_path);
+        }
+
+        return $this->avatar;
+    }
+
+    /**
      * Get the student profile, if the user is a student.
      *
      * @return HasOne<StudentProfile, $this>
@@ -192,6 +212,45 @@ class User extends Authenticatable implements PasskeyUser
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
+    }
+
+    /**
+     * Get the contracts the student is a party to.
+     *
+     * @return HasMany<Agreement, $this>
+     */
+    public function agreements(): HasMany
+    {
+        /* Named for the role it plays, so the column has to be spelled out. */
+        return $this->hasMany(Agreement::class, 'student_id');
+    }
+
+    /**
+     * Get the third-party verifications held against this account.
+     *
+     * @return HasMany<StudentVerification, $this>
+     */
+    public function studentVerifications(): HasMany
+    {
+        return $this->hasMany(StudentVerification::class);
+    }
+
+    /**
+     * Determine if the student may wear a verified badge.
+     *
+     * Two independent paths earn it and neither is required: an administrator
+     * accepting the uploaded credential, or the optional third-party check
+     * coming back verified. This is presentation only — what a student may
+     * actually do is still decided by isVerifiedForOperating().
+     */
+    public function isVerifiedStudent(): bool
+    {
+        if ($this->latestStudentCredential?->status === CredentialStatus::Verified) {
+            return true;
+        }
+
+        return $this->studentVerifications
+            ->contains(fn (StudentVerification $verification): bool => $verification->isConfirmed());
     }
 
     /**

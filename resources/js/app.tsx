@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { configureEcho } from '@laravel/echo-react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import AdminLayout from '@/layouts/admin-layout';
@@ -7,6 +8,10 @@ import AuthLayout from '@/layouts/auth-layout';
 import ClientLayout from '@/layouts/client/client-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import SettingsShell from '@/layouts/settings/shell';
+
+configureEcho({
+    broadcaster: 'reverb',
+});
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -24,11 +29,14 @@ createInertiaApp({
                 return AdminLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
-            // Client, student and the messaging they share all wear the same
-            // shell; it picks its nav from the signed-in role.
+            // Client, student and the ground they share — messaging, the
+            // contract and the ledger — all wear the same shell; it picks its
+            // nav from the signed-in role.
             case name.startsWith('client/'):
             case name.startsWith('student/'):
             case name.startsWith('messaging/'):
+            case name.startsWith('agreements/'):
+            case name.startsWith('billing/'):
                 return ClientLayout;
             // Settings is shared by both portals, so the chrome is picked from
             // the signed-in role rather than fixed here.
